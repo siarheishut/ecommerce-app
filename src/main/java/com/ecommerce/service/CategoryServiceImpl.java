@@ -7,6 +7,8 @@ import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.RestoringActiveResourceException;
 import com.ecommerce.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ public class CategoryServiceImpl implements CategoryService {
   }
 
   @Override
+  @Cacheable(value = "categories", unless = "#result.isEmpty()")
   public List<Category> findAllSortedByName() {
     return categoryRepository.findAllByOrderByNameAsc();
   }
@@ -44,6 +47,7 @@ public class CategoryServiceImpl implements CategoryService {
 
   @Override
   @Transactional
+  @CacheEvict(value = "categories", allEntries = true)
   public void save(CategoryDto categoryDto) {
     final String categoryName = categoryDto.getName();
 
@@ -68,6 +72,7 @@ public class CategoryServiceImpl implements CategoryService {
 
   @Override
   @Transactional
+  @CacheEvict(value = "categories", allEntries = true)
   public void deleteById(Long id) {
     Category category = categoryRepository.findByIdWithDeleted(id)
         .orElseThrow(() -> new ResourceNotFoundException("Category with ID " + id + " not found."));
@@ -85,6 +90,7 @@ public class CategoryServiceImpl implements CategoryService {
 
   @Override
   @Transactional
+  @CacheEvict(value = "categories", allEntries = true)
   public void restoreById(Long id) {
     Category categoryToRestore = categoryRepository.findByIdWithDeleted(id)
         .orElseThrow(() -> new ResourceNotFoundException("Category with ID " + id + " not found."));

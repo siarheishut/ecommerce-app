@@ -9,6 +9,8 @@ import com.ecommerce.repository.CategoryRepository;
 import com.ecommerce.repository.ProductRepository;
 import com.ecommerce.repository.ProductSpecification;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -27,6 +29,7 @@ public class ProductServiceImpl implements ProductService {
 
   @Override
   @Transactional
+  @CacheEvict(value = "products", key = "#productDto.id", condition = "#productDto.id != null")
   public void save(ProductDto productDto) {
     Product product;
     if (productDto.getId() == null) {
@@ -52,6 +55,7 @@ public class ProductServiceImpl implements ProductService {
 
   @Override
   @Transactional
+  @CacheEvict(value = "products", key = "#id")
   public void deleteById(Long id) {
     Product product = productRepository.findById(id)
         .orElseThrow(() -> new ResourceNotFoundException("Product with ID " + id + " not found."));
@@ -63,6 +67,7 @@ public class ProductServiceImpl implements ProductService {
   }
 
   @Override
+  @Cacheable(value = "products", key = "#id")
   public Optional<Product> findById(Long id) {
     return productRepository.findById(id);
   }
@@ -84,6 +89,7 @@ public class ProductServiceImpl implements ProductService {
 
   @Override
   @Transactional
+  @CacheEvict(value = "products", key = "#id")
   public void restoreById(Long id) {
     Product productToRestore = productRepository.findByIdWithDeleted(id)
         .orElseThrow(() -> new ResourceNotFoundException("Product with ID " + id + " not found."));

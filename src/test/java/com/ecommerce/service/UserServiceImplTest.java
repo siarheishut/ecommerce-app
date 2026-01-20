@@ -10,12 +10,14 @@ import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UserNotAuthenticatedException;
 import com.ecommerce.repository.RoleRepository;
 import com.ecommerce.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,28 +26,31 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.time.Instant;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class )
+@ExtendWith(MockitoExtension.class)
 public class UserServiceImplTest {
-  @Mock
-  private UserRepository userRepository;
-
-  @Mock
-  private PasswordEncoder passwordEncoder;
-
-  @Mock
-  private RoleRepository roleRepository;
-
-  @Mock
-  private EmailService emailService;
-
   @InjectMocks
   UserServiceImpl userService;
+  @Mock
+  private UserRepository userRepository;
+  @Mock
+  private PasswordEncoder passwordEncoder;
+  @Mock
+  private RoleRepository roleRepository;
+  @Mock
+  private EmailService emailService;
+  @Mock
+  private ObjectProvider<UserService> userServiceProvider;
+
+  @BeforeEach
+  void setUp() {
+    lenient().when(userServiceProvider.getObject()).thenReturn(userService);
+  }
 
   @Test
   public void whenRegisterUser_andRoleUserNotFound_throwConfigurationException() {

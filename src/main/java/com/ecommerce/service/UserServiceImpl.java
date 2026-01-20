@@ -12,6 +12,8 @@ import com.ecommerce.repository.RoleRepository;
 import com.ecommerce.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -31,6 +33,8 @@ public class UserServiceImpl implements UserService {
   private final RoleRepository roleRepository;
   private final EmailService emailService;
 
+  private final ObjectProvider<UserService> userServiceProvider;
+
   @Override
   public boolean existsByUsername(String username) {
     return userRepository.existsByUsername(username);
@@ -47,6 +51,7 @@ public class UserServiceImpl implements UserService {
   }
 
   @Override
+
   public Optional<User> findByUsername(String username) {
     return userRepository.findByUsername(username);
   }
@@ -93,12 +98,19 @@ public class UserServiceImpl implements UserService {
 
   @Override
   @Transactional
+  @CacheEvict(value = "users", key = "#user.username")
+  public void saveUserAndEvict(User user) {
+    userRepository.save(user);
+  }
+
+  @Override
+  @Transactional
   public void updateCurrentUserInfo(UserInfoDto userInfoDto) {
     User currentUser = getCurrentUser();
     currentUser.setFirstName(userInfoDto.getFirstName());
     currentUser.setLastName(userInfoDto.getLastName());
     currentUser.setPhoneNumber(userInfoDto.getPhoneNumber());
-    userRepository.save(currentUser);
+    userServiceProvider.getObject().saveUserAndEvict(currentUser);
   }
 
   @Override
@@ -107,7 +119,7 @@ public class UserServiceImpl implements UserService {
     String token = UUID.randomUUID().toString();
     user.setPasswordResetToken(token);
     user.setPasswordResetTokenExpiry(Instant.now().plus(1, ChronoUnit.HOURS));
-    userRepository.save(user);
+    userServiceProvider.getObject().saveUserAndEvict(user);
     emailService.sendPasswordResetEmail(user, token);
   }
 
@@ -128,7 +140,7 @@ public class UserServiceImpl implements UserService {
     user.setPassword(passwordEncoder.encode(password));
     user.setPasswordResetToken(null);
     user.setPasswordResetTokenExpiry(null);
-    userRepository.save(user);
+    userServiceProvider.getObject().saveUserAndEvict(user);
   }
 
   @Override
@@ -139,7 +151,7 @@ public class UserServiceImpl implements UserService {
       return false;
     }
     currentUser.setPassword(passwordEncoder.encode(changePasswordDto.getNewPassword()));
-    userRepository.save(currentUser);
+    saveUserAndEvict(currentUser);
     return true;
   }
 }
